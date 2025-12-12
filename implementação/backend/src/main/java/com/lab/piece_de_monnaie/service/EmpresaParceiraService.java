@@ -13,7 +13,6 @@ import com.lab.piece_de_monnaie.repository.EmpresaParceiraRepository;
 import com.lab.piece_de_monnaie.repository.UsuarioRepository;
 import com.lab.piece_de_monnaie.repository.VantagemRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +27,9 @@ public class EmpresaParceiraService {
     private final EmpresaParceiraRepository empresaParceiraRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmpresaParceiraMapper empresaParceiraMapper;
-    private final PasswordEncoder passwordEncoder;
     private final VantagemMapper vantagemMapper;
     private final VantagemRepository vantagemRepository;
+    private final UsuarioService usuarioService;
 
     public List<EmpresaParceiraDTO> findAll() {
         return empresaParceiraRepository.findAll().stream()
@@ -56,15 +55,14 @@ public class EmpresaParceiraService {
         }
         
         // Verificar se username já existe
-        if (usuarioRepository.existsByUsername(createEmpresaParceiraDTO.getUsername())) {
-            throw new IllegalArgumentException("Username já cadastrado: " + createEmpresaParceiraDTO.getUsername());
-        }
+        usuarioService.validarUsernameUnico(createEmpresaParceiraDTO.getUsername());
         
         // Criar empresa parceira (que herda de Usuario)
         EmpresaParceira empresaParceira = new EmpresaParceira();
-        empresaParceira.setUsername(createEmpresaParceiraDTO.getUsername());
-        empresaParceira.setSenha(passwordEncoder.encode(createEmpresaParceiraDTO.getSenha()));
-        empresaParceira.setNome(createEmpresaParceiraDTO.getNome());
+        usuarioService.preencherCamposComuns(empresaParceira, createEmpresaParceiraDTO.getUsername(), 
+                createEmpresaParceiraDTO.getSenha(), createEmpresaParceiraDTO.getNome());
+        
+        // Preencher campos específicos da empresa parceira
         empresaParceira.setCnpj(createEmpresaParceiraDTO.getCnpj());
         empresaParceira.setEmail(createEmpresaParceiraDTO.getEmail());
         
