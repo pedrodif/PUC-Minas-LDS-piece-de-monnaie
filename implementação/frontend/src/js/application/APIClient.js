@@ -21,10 +21,42 @@ export class APIClient {
         this.url_base = `http://localhost:8081${endpoint}`
     }
 
+    /**
+     * Trata a resposta HTTP de forma consistente, verificando o status e tratando erros
+     * @param {Response} response - Resposta da requisição fetch
+     * @param {boolean} returnBooleanOnSuccess - Se true, retorna true em caso de sucesso (útil para DELETE)
+     * @returns {Promise<any>} - Dados parseados ou erro tratado
+     */
+    async handleResponse(response, returnBooleanOnSuccess = false) {
+        if (!response.ok) {
+            let errorData;
+            try {
+                errorData = await response.json();
+            } catch (e) {
+                errorData = { error: `Erro ${response.status}: ${response.statusText}` };
+            }
+            throw new Error(errorData.error || JSON.stringify(errorData));
+        }
+
+        if (returnBooleanOnSuccess) {
+            return true;
+        }
+
+        // Para respostas vazias (204 No Content), retorna null
+        if (response.status === 204) {
+            return null;
+        }
+
+        return await response.json();
+    }
+
     getAll() {
         return fetch(this.url_base, this.HEADERS_DEFAULT)
-            .then(response => response.json())
-            .catch(error => console.error('getAll: ', error))
+            .then(response => this.handleResponse(response))
+            .catch(error => {
+                console.error('getAll: ', error);
+                throw error;
+            })
     }
 
     getById(id) {
@@ -33,8 +65,11 @@ export class APIClient {
         }
 
         return fetch(`${this.url_base}/${id}`, this.HEADERS_DEFAULT)
-            .then(response => response.json())
-            .catch(error => console.error('getById: ', error))
+            .then(response => this.handleResponse(response))
+            .catch(error => {
+                console.error('getById: ', error);
+                throw error;
+            })
     }
 
     put(id, data) {
@@ -52,8 +87,11 @@ export class APIClient {
                 ...this.HEADERS_JSON,
                 body: JSON.stringify(data)
             }
-        ).then(response => response.json())
-            .catch(error => console.error('put: ', error))
+        ).then(response => this.handleResponse(response))
+            .catch(error => {
+                console.error('put: ', error);
+                throw error;
+            })
     }
 
     delete(id) {
@@ -66,8 +104,11 @@ export class APIClient {
                 method: 'DELETE',
                 ...this.HEADERS_DEFAULT
             }
-        ).then(response => response.ok ? true : response.json())
-            .catch(error => console.error('delete: ', error))
+        ).then(response => this.handleResponse(response, true))
+            .catch(error => {
+                console.error('delete: ', error);
+                throw error;
+            })
     }
 
     post(id, data, resource) {
@@ -77,7 +118,10 @@ export class APIClient {
                 ...this.HEADERS_JSON,
                 ...(Object.keys(data).length > 0 ? { body: JSON.stringify(data) } : {})
             }
-        ).then(response => response.json())
-            .catch(error => console.error('post: ', error))
+        ).then(response => this.handleResponse(response))
+            .catch(error => {
+                console.error('post: ', error);
+                throw error;
+            })
     }
 }
