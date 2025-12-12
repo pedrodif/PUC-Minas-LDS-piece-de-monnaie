@@ -13,7 +13,6 @@ import com.lab.piece_de_monnaie.repository.CursoRepository;
 import com.lab.piece_de_monnaie.repository.ProfessorRepository;
 import com.lab.piece_de_monnaie.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,8 +29,8 @@ public class AlunoService {
     private final ProfessorRepository professorRepository;
     private final UsuarioRepository usuarioRepository;
     private final AlunoMapper alunoMapper;
-    private final PasswordEncoder passwordEncoder;
     private final ProfessorService professorService;
+    private final UsuarioService usuarioService;
 
     public Aluno save(Aluno aluno){
         return alunoRepository.save(aluno);
@@ -60,15 +59,13 @@ public class AlunoService {
         }
         
         // Verificar se username já existe
-        if (usuarioRepository.existsByUsername(createAlunoDTO.getUsername())) {
-            throw new IllegalArgumentException("Username já cadastrado: " + createAlunoDTO.getUsername());
-        }
+        usuarioService.validarUsernameUnico(createAlunoDTO.getUsername());
         
         // Criar aluno (que herda de Usuario)
         Aluno aluno = new Aluno();
-        aluno.setUsername(createAlunoDTO.getUsername());
-        aluno.setSenha(passwordEncoder.encode(createAlunoDTO.getSenha()));
-        aluno.setNome(createAlunoDTO.getNome());
+        usuarioService.preencherCamposComuns(aluno, createAlunoDTO.getUsername(), createAlunoDTO.getSenha(), createAlunoDTO.getNome());
+        
+        // Preencher campos específicos do aluno
         aluno.setCpf(createAlunoDTO.getCpf());
         aluno.setRg(createAlunoDTO.getRg());
         aluno.setEmail(createAlunoDTO.getEmail());
